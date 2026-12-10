@@ -60,7 +60,7 @@ WishesSender follows a three-tier architecture where a responsive browser client
 * **Current Setup (v2):** Migrated live to **Aiven for MySQL**. All tables, primary/foreign key cascades, unique constraints, `CHECK` constraints, indexes, and SQL views remain 100% intact and unmodified.
 
 ### Entity-Relationship Diagram
-![Database Schema Diagram](diagram.jpeg)
+![Database Schema Diagram](diagram.png)
 
 ### Core Tables & Views
 * **Tables:** `users`, `connections`, `events`, `festivals`, `notifications`, `wishes`, `wish_templates`, `gifts`[cite: 1, 2]
