@@ -1,216 +1,118 @@
-﻿# WishesSender v1.2 (MVP)
 
-**A smart special-day reminder, wish and gift suggestion system.**
-CSE 224 – Database Management System Lab project.
+# WishesSender (v2.0)
 
-| Layer    | Technology                                         |
-|----------|----------------------------------------------------|
-| Frontend | HTML, CSS, JavaScript (`fetch` API calls)          |
-| Backend  | Java + Spring Boot 2.7 (REST API, JdbcTemplate)    |
-| Database | MySQL 8 (tables, foreign keys, indexes, views)     |
-| AI       | Google Gemini API (with template fallback)         |
+**A Smart Special-Day Reminder and AI Wish Generation System**
+
+WishesSender is a full-stack, database-driven web application designed to help individuals and businesses remember important occasions (birthdays, anniversaries, and cultural/religious festivals) and respond with personalized, AI-crafted messages[cite: 1]. 
+
+> **Version 2.0 Release Note:** Version 1 (previously hosted locally via Docker) has expired and been upgraded to **Version 2.0**. The exact existing MySQL database schema, constraints, views, and seed data have been seamlessly migrated to a managed cloud database on **Aiven** via a live connection link without altering the underlying database structure, paired with live cloud deployments on **Vercel** (Frontend) and **Render** (Backend).
 
 ---
 
-## 1. What works in v1
+## Live Deployment & Demo Credentials
 
-| Module | What you can do |
-|---|---|
-| Registration & Login | Register, log in, log out. Passwords are BCrypt-hashed. |
-| Connections | Add / edit / delete / search people, filter by relation (Family, Friend, ...). **Connections** page: all your connections in a table, filter by relation, religion, gender. |
-| Events | Birthday is created automatically from date of birth. Add anniversaries, festivals, custom events. |
-| Festival list | Upcoming festivals, suggested to each person by religion, one click to add. |
-| Reminder scheduler | Background job runs every minute and creates in-app reminders (on the day + N days before). |
-| Reminders page | Notification inbox, unread badge, "Run scheduler now" button for the demo, event filters. "Mark all read" clears the list; sending a wish for an event clears its reminder ("Show cleared" to see them again). |
-| Wish Studio | Pick person, occasion, tone and language → Gemini writes the wish → edit, copy, save, mark as sent. |
-| Template fallback | If AI is off, no API key, or the call fails, a wish template from the DB is used. |
-| Gift suggestions | Gifts matched by budget, event type and interests, with a "Why this gift?" reason. |
-| Wish history | Every saved/sent wish is stored and shown on the person's page. |
-| Dashboard | Today's celebrations, next 30 days, stats, recent wishes. |
-| Insights | Reports from SQL views + CSV export + Print/PDF. |
-| Settings | Name, AI on/off, share interests with AI on/off, how many days before to remind. |
-| Admin panel | Platform stats, users list, manage gift catalog and festivals. Admin sidebar: **People** (all registered users) and **Connections** (all connections, filter by person, religion, gender). |
+* **Live Application (Frontend):** [https://wishes-sender-resources.vercel.app](https://wishes-sender-resources.vercel.app)
+* **Backend API Hosting:** Render
+* **Managed Database Hosting:** Aiven (MySQL)
 
-**Not in v1 (planned for v2):** subscription plans, calendar month view, AI "why this gift" text,
-custom reminder times, Spring Security.
+### Admin Demo Credentials
+Use the following credentials to explore both standard user features and administrative controls:
+* **Email:** `admin@wishes.com`
+* **Password:** `admin123`
 
 ---
 
-## 2. Requirements
+## System Architecture & Tech Stack
 
-1. **Java JDK 8 or newer** (`java -version`)
-2. **MySQL 8.0.16 or newer** (Docker `mysql:8.0`, or MySQL Server + Workbench) – CHECK constraints need 8.0.16+
-3. **IntelliJ IDEA** (recommended – it has Maven built in) or Maven installed
-4. *(Optional)* a **Gemini API key** – free from <https://aistudio.google.com/apikey>
+WishesSender follows a three-tier architecture where a responsive browser client communicates with a Spring Boot REST API over JSON, backed by a normalized MySQL relational database[cite: 1].
+
+| Layer | Technology | Hosting / Environment | Role & Responsibilities |
+| :--- | :--- | :--- | :--- |
+| **Frontend** | HTML5, CSS3, Vanilla JavaScript (`fetch`) | **Vercel** | 12-page glassmorphism UI with shared sidebar navigation and mobile responsiveness[cite: 1] |
+| **Backend** | Java, Spring Boot (`JdbcTemplate`) | **Render** | REST controllers, BCrypt authentication, session management, and automated scheduler[cite: 1] |
+| **Database** | MySQL 8.0+ | **Aiven** *(Migrated from Docker)* | Relational tables, foreign keys, `CHECK` constraints, indexes, and analytical SQL views[cite: 1] |
+| **AI Engine** | Google Gemini API | Google AI Studio | Generates tailored wishes based on tone, language, and interests (with template fallback)[cite: 1] |
 
 ---
 
-## 3. Setup
+## Key Features & Modules
 
-### Step 1 – Start MySQL
-Make sure MySQL is running on `localhost:3306`. You do **not** need to create the database
-or tables – the app creates the `wishes_sender` database, all tables, views and seed data on start.
+### User Features
+1. **Authentication & Session Security:** Secure user registration and login using BCrypt password hashing and session-based access control[cite: 1].
+2. **Home Dashboard:** Real-time counters (connections, saved events, upcoming 30-day events, wishes sent), an upcoming occasions list, and recent sent wishes[cite: 1].
+3. **People & Connection Management:** Store detailed profiles for family, friends, partners, colleagues, clients, and customers—including date of birth, gender, religion, interests, and favorite dishes—with countdown rings and multi-criteria filtering[cite: 1].
+4. **Automated Event & Festival Management:** Automatically generates birthday events from dates of birth and recommends religious/regional festivals (e.g., Eid al-Fitr, Eid al-Adha, Durga Puja, Diwali, Christmas, Buddha Purnima, Pohela Boishakh) for one-click assignment[cite: 1].
+5. **Automated Reminder Scheduler:** A background cron job runs every minute (`INSERT IGNORE ... SELECT` over `v_event_next`) to generate in-app notifications both on the event date and a user-configured number of days in advance[cite: 1].
+6. **AI Wish Studio:** Integrates with the Google Gemini API to generate customized wishes across multiple tones (*Formal, Emotional, Funny, Romantic*) and languages[cite: 1]. Includes a live preview, inline editing, clipboard copy, wish history tracking, and automatic fallback to `wish_templates` if AI is disabled or offline[cite: 1].
+7. **Budget-Matched Gift Suggestions:** Recommends curated gift ideas matched to a connection's interests, occasion type, and price range[cite: 1].
+8. **Insights & Reporting:** Visualizes *Connections by Relation*, *Wishes by Event Type*, and *Events per Month* powered directly by SQL views, complete with **CSV Export** and **Print / PDF** support[cite: 1].
+9. **Privacy & Notification Settings:** Granular controls allowing users to toggle AI generation, restrict sharing personal details (interests/dishes) with the AI model, and customize reminder lead times (0–30 days)[cite: 1].
 
-### Step 2 – Set your MySQL username and password
-Open `src/main/resources/application.properties`. The defaults are user `root`, password `root`:
+### Admin Features
+10. **Admin Dashboard & Oversight:** Platform-wide metrics (total users, connections, events, wishes) alongside user management (`Admin People`) and global connection oversight (`Admin Connections`)[cite: 1].
 
-```properties
-spring.datasource.username=${DB_USER:root}
-spring.datasource.password=${DB_PASSWORD:root}
+---
+
+## Database Schema & Migration Details
+
+### Cloud Migration (Docker ➡️ Aiven)
+* **Previous Setup (v1):** Hosted locally inside a **Docker** container and managed via MySQL Workbench[cite: 1].
+* **Current Setup (v2):** Migrated live to **Aiven for MySQL**. All tables, primary/foreign key cascades, unique constraints, `CHECK` constraints, indexes, and SQL views remain 100% intact and unmodified.
+
+### Entity-Relationship Diagram
+![Database Schema Diagram](diagram.jpeg)
+
+### Core Tables & Views
+* **Tables:** `users`, `connections`, `events`, `festivals`, `notifications`, `wishes`, `wish_templates`, `gifts`[cite: 1, 2]
+* **SQL Views:**
+  * `v_event_next` — Dynamically calculates each event's upcoming annual occurrence and days remaining[cite: 1].
+  * `v_connections_by_relation` — Aggregates connection counts grouped by relationship category[cite: 1].
+  * `v_wishes_by_event_type` — Summarizes generated and sent wishes by occasion type[cite: 1].
+  * `v_events_per_month` — Tracks seasonal event distribution across the calendar year[cite: 1].
+
+---
+
+## Environment Variables & Local Setup
+
+If you wish to run the backend locally against the Aiven database or your own MySQL instance, configure the following environment variables:
+
+```env
+# Aiven MySQL Connection
+SPRING_DATASOURCE_URL=jdbc:mysql://<AIVEN_HOST>:<AIVEN_PORT>/<DATABASE_NAME>?sslMode=REQUIRED
+SPRING_DATASOURCE_USERNAME=<AIVEN_USERNAME>
+SPRING_DATASOURCE_PASSWORD=<AIVEN_PASSWORD>
+
+# Google Gemini AI Integration
+GEMINI_API_KEY=<YOUR_GOOGLE_AI_STUDIO_KEY>
+
 ```
 
-Change `root` after the colon to your own password (e.g. `${DB_PASSWORD:mypassword}`),
-or set the environment variables `DB_USER` / `DB_PASSWORD`.
+### Running Locally
 
-### Step 3 – (Optional) Add your Gemini API key
-Never write the key in the code. Set it as an environment variable.
-
-**PowerShell (same window you run the app from):**
-```powershell
-$env:GEMINI_API_KEY="paste-your-key-here"
+1. **Clone the repository:**
+```bash
+git clone [https://github.com/](https://github.com/)<your-username>/WishesSender.git
+cd WishesSender
 ```
 
-**IntelliJ:** Run → Edit Configurations → *WishesSenderApplication* → Environment variables →
-`GEMINI_API_KEY=paste-your-key-here`
 
-Without a key the app still works – Wish Studio uses the templates from the database.
-
----
-
-## 4. Run
-
-### Option A – IntelliJ IDEA (easiest)
-1. File → Open → select this folder (the one with `pom.xml`). Wait for Maven to download dependencies.
-2. Open `src/main/java/com/wishessender/WishesSenderApplication.java`.
-3. Click the green ▶ Run button.
-4. Open **<http://localhost:8085>** in your browser.
-
-### Option B – Command line
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-(`mvnw.cmd` downloads Maven automatically the first time. If you have Maven installed, `mvn spring-boot:run` also works.)
-
-Then open **<http://localhost:8085>**.
-
-### Login
-- **Admin:** `admin@wishes.com` / `admin123` (created automatically on first start)
-- **User:** click *Register* on the login page and create your own account.
-
----
-
-## 5. Demo flow (for the presentation)
-
-1. Register a new user → you land on **Home**.
-2. **People → + Add connection** – add someone whose date of birth is **today or tomorrow**
-   (any year), add interests like `books, music`.
-3. Their profile opens: birthday event already created, gift ideas, suggested festivals (click one to add it).
-4. **Reminders → Run scheduler now** – a reminder appears and the 🔔 badge updates.
-5. **Home** shows the person under *Today's Celebration* → **Send Wish** (or *Send wish* on the reminder).
-6. **Wish Studio** – choose a tone → *Generate* → edit → *Mark as sent* → "Reminder cleared", the 🔔 badge drops.
-7. **Connections** – all your connections in one table; filter by religion / gender.
-8. **Insights** – charts from SQL views, export CSV.
-9. **Settings** – turn AI off and generate again → template wish is used.
-10. Log out, log in as **admin** → **Admin** page: stats, users, add a gift / festival.
-11. Admin sidebar → **People** (all users) → *Connections* on a user → filter by religion / gender.
-
----
-
-## 6. Project structure
-
-```
-wishes-sender-v1
-├── pom.xml                                  Maven dependencies
-└── src/main
-    ├── java/com/wishessender
-    │   ├── WishesSenderApplication.java     main() – starts the app + scheduler
-    │   ├── config/DataSeeder.java           creates the default admin
-    │   ├── config/SchemaMigrator.java       upgrades a v1.0 database (runs once, safe to re-run)
-    │   ├── controller/                      REST API (one file per module)
-    │   │   ├── AuthController.java          /api/auth/*
-    │   │   ├── ConnectionController.java    /api/connections
-    │   │   ├── EventController.java         /api/.../events, /api/festivals
-    │   │   ├── WishController.java          /api/wishes (Wish Studio + history)
-    │   │   ├── GiftController.java          /api/gifts/suggest
-    │   │   ├── NotificationController.java  /api/notifications
-    │   │   ├── DashboardController.java     /api/dashboard, /api/reports
-    │   │   ├── SettingsController.java      /api/settings
-    │   │   └── AdminController.java         /api/admin/*
-    │   ├── service/
-    │   │   ├── GeminiService.java           calls the Gemini REST API
-    │   │   └── ReminderScheduler.java       @Scheduled job → notifications
-    │   ├── controller/LookupController.java /api/lookups (allowed values)
-    │   └── util/Auth, Db, Rules, ApiErrorHandler   helpers, validation, error messages
-    └── resources
-        ├── application.properties           DB + Gemini settings
-        ├── schema.sql                       9 tables + 4 views + constraints
-        ├── data.sql                         festivals, templates, gift catalog
-        └── static/                          the website (HTML/CSS/JS)
-            ├── index.html  home.html  people.html  person.html  connections.html  wish.html
-            ├── reminders.html  festivals.html  insights.html  settings.html
-            ├── admin.html  admin-people.html            (admin only)
-            ├── css/style.css
-            └── js/app.js                    api() helper + shared functions
+2. **Backend (Spring Boot):**
+Ensure JDK 8+ and Maven are installed, set your environment variables, and run:
+```bash
+./mvnw spring-boot:run
 ```
 
+
+3. **Frontend:**
+Update the API base URL in your frontend configuration to point to `http://localhost:8080` (or your Render backend URL) and serve the static files via Live Server or any static web server.
 ---
 
-## 7. Database design
+## Author & Academic Context
 
-**Tables:** `users`, `connections`, `event_types`, `events`, `festivals`, `notifications`, `wish_templates`, `wishes`, `gifts`
+* **Developer:** Shamima Gaffar (ID: `241-115-050`)
 
-**Relationships:**
-- `users` 1 — N `connections` 1 — N `events`
-- `connections` 1 — N `wishes`, `wishes` N — 1 `events` (optional, must be the same person's event)
-- `events` 1 — N `notifications`
-- `event_types` 1 — N `events`, `gifts`, `wish_templates` (lookup table, `gifts.event_type` NULL = any event)
-- The owner of a wish / notification is found through `connections.user_id` – no copied `user_id` columns.
-- The date of birth is the connection's BIRTHDAY event (the API still returns it as `dob`).
-- Foreign keys from child rows use `ON DELETE CASCADE` (deleting a user or person removes their events, wishes, reminders).
 
-**Views:**
-- `v_event_next` – every event with its next yearly date and `days_left` (used by dashboard, reminders, scheduler)
-- `v_connections_by_relation`, `v_events_per_month`, `v_wishes_by_event_type` – reports
+* **Course:** CSE 224 – Database Management System Lab
 
-**Constraints / indexes:**
-- Unique: user email; `(user_id, name)` on connections; one birthday per connection (`events.birthday_of`);
-  `(event_id, for_date, days_before)` on notifications (a reminder is never created twice).
-- CHECK: allowed values for relation, gender, religion, role, tone, language, source, status, gift category,
-  festival religion; `gift_min >= 0`, `gift_max >= gift_min`, `price > 0`, `yearly` / flags 0 or 1,
-  `days_before` and `remind_days_before` 0–30.
-- Indexes on `connections.user_id`, `connections.name`, `events.event_date`.
 
-The allowed values live in `util/Rules.java` (backend validation and `GET /api/lookups`) and in the CHECK
-constraints of `schema.sql` (the database's own guard). Change both together.
-
-The scheduler is a single SQL statement:
-`INSERT IGNORE INTO notifications ... SELECT ... FROM v_event_next WHERE days_left = 0 OR days_left = remind_days_before`.
-
----
-
-## 8. Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `Access denied for user 'root'` | Wrong MySQL password – fix it in `application.properties` (Step 2). |
-| `Communications link failure` | MySQL is not running, or not on port 3306. |
-| `Port 8085 already in use` | Stop the other app, or change `server.port` in `application.properties`. |
-| Wish always says "used a template" | `GEMINI_API_KEY` is not set in the window/run config that starts the app, or AI is turned off in Settings. |
-| Gemini model error | Set another model, e.g. `$env:GEMINI_MODEL="gemini-2.0-flash"`. |
-| Want a clean database | In MySQL Workbench: `DROP DATABASE wishes_sender;` then restart the app. |
-| `409` "You already have a connection named ..." | Names are unique per user – add something like "Rahul (Office)". |
-| `409` "... already has a birthday" | A person has one birthday – change the date of birth with **Edit** on their profile. |
-| `Check constraint '...' is violated` at start | Run on MySQL **8.0.16+** (older versions do not support CHECK). |
-
----
-
-## 9. Upgrading from v1.0.0 / v1.1.0
-
-v1.1.0 changed the database design and v1.2.0 adds `notifications.is_cleared` (see `CHANGELOG.md`). Your data is upgraded **automatically** on the
-first start – look for `[migration] ...` lines in the console. Take a backup first:
-
-```powershell
-docker exec wishes-mysql mysqldump -uroot -proot wishes_sender > backup-v1.0.sql
-```
-
-To roll back: `Get-Content backup-v1.0.sql | docker exec -i wishes-mysql mysql -uroot -proot wishes_sender`, then run v1.0.0.
+* **Instructor:** Golam Mostofa Naeem
